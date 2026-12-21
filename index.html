@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>겨울 노래 추천</title>
+<style>
+  :root {
+    --bg1: #0b1020;
+    --bg2: #16203a;
+    --card: rgba(255, 255, 255, 0.06);
+    --line: rgba(255, 255, 255, 0.12);
+    --text: #e8edf7;
+    --muted: #9aa6c0;
+    --accent: #b9d4ff;
+    --warm: #ffd9a0;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    color: var(--text);
+    background: radial-gradient(120% 80% at 50% 0%, var(--bg2) 0%, var(--bg1) 70%) fixed, var(--bg1);
+    display: flex; justify-content: center;
+    padding: 40px 16px 56px;
+    overflow-x: hidden;
+  }
+  /* 은은한 별/눈 */
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .5;
+    background-image:
+      radial-gradient(1.5px 1.5px at 12% 18%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 72% 12%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 85% 40%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 30% 60%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 55% 82%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 8% 88%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 92% 75%, #fff 50%, transparent 51%);
+  }
+  main { width: 100%; max-width: 440px; position: relative; }
+
+  h1 { font-size: 1.35rem; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 6px; text-align: center; }
+  .lead { color: var(--muted); font-size: .92rem; text-align: center; margin: 0 0 28px; }
+
+  /* 아이콘 버튼 */
+  .moods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 28px; }
+  .mood {
+    position: relative; aspect-ratio: 1; width: 100%;
+    font-size: clamp(1.9rem, 9vw, 2.4rem); line-height: 1;
+    border: 1px solid var(--line); border-radius: 20px;
+    background: var(--card); color: inherit; cursor: pointer;
+    transition: transform .15s ease, background .2s ease, border-color .2s ease;
+  }
+  .mood:hover { transform: translateY(-2px); background: rgba(255,255,255,.1); }
+  .mood:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .mood[aria-pressed="true"] { border-color: var(--accent); background: rgba(185,212,255,.14); }
+  /* 툴팁 */
+  .mood::after {
+    content: attr(data-tip);
+    position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translate(-50%, 4px);
+    white-space: nowrap; font-size: .78rem; padding: 5px 9px; border-radius: 8px;
+    background: #f1f4fb; color: #1a2238; opacity: 0; pointer-events: none;
+    transition: opacity .15s ease, transform .15s ease;
+  }
+  .mood:hover::after, .mood:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+
+  /* 카드 */
+  .card {
+    border: 1px solid var(--line); border-radius: 24px; background: var(--card);
+    padding: 22px; backdrop-filter: blur(6px);
+  }
+  .card[hidden] { display: none; }
+  .subtitle { color: var(--warm); font-size: .95rem; margin: 0 0 18px; line-height: 1.5; }
+  .cover {
+    width: 100%; aspect-ratio: 1; border-radius: 16px; overflow: hidden;
+    background: linear-gradient(160deg, #24324f, #121a2e);
+    display: grid; place-items: center; font-size: 4rem; margin-bottom: 18px;
+  }
+  .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .song-title { font-size: 1.2rem; font-weight: 600; margin: 0 0 4px; }
+  .song-artist { color: var(--muted); margin: 0 0 14px; }
+  .reason { font-size: .93rem; line-height: 1.6; margin: 0 0 18px; }
+
+  .play {
+    display: inline-flex; align-items: center; gap: 8px;
+    border: 1px solid var(--line); border-radius: 999px; padding: 10px 18px;
+    background: rgba(185,212,255,.12); color: var(--text); font: inherit; font-size: .9rem; cursor: pointer;
+  }
+  .play:hover:not(:disabled) { background: rgba(185,212,255,.2); }
+  .play:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .play:disabled { opacity: .45; cursor: default; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+  .apple { color: var(--muted); font-size: .8rem; text-decoration: none; border-bottom: 1px solid transparent; }
+  .apple:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .apple:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+  .apple[hidden] { display: none; }
+
+  /* 막대 */
+  .meters { margin-top: 14px; padding: 0 6px; display: grid; gap: 10px; }
+  .meter { display: grid; grid-template-columns: 52px 1fr 36px; align-items: center; gap: 10px; font-size: .8rem; color: var(--muted); }
+  .bar { height: 6px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; }
+  .fill { height: 100%; width: 0; border-radius: inherit; transition: width .5s ease; }
+  .fill.b { background: var(--warm); }
+  .fill.e { background: var(--accent); }
+  .meter span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .status { text-align: center; color: var(--muted); font-size: .9rem; min-height: 1.4em; }
+  .loading .card { opacity: .55; transition: opacity .2s; }
+</style>
+</head>
+<body>
+<main>
+  <h1>오늘 밤의 겨울 노래</h1>
+  <p class="lead">지금 마음에 가까운 장면을 골라 보세요</p>
+
+  <div class="moods" role="group" aria-label="상황 선택">
+    <button class="mood" data-situation="snow"   data-tip="눈길 산책" aria-label="눈길 산책" aria-pressed="false">❄️</button>
+    <button class="mood" data-situation="coffee" data-tip="창가 커피" aria-label="창가 커피" aria-pressed="false">☕</button>
+    <button class="mood" data-situation="tree"   data-tip="저녁 거리" aria-label="저녁 거리" aria-pressed="false">🎄</button>
+    <button class="mood" data-situation="moon"   data-tip="돌아가는 길" aria-label="돌아가는 길" aria-pressed="false">🌙</button>
+  </div>
+
+  <p class="status" id="status" role="status"></p>
+
+  <section id="result" hidden aria-live="polite">
+    <article class="card">
+      <p class="subtitle" id="subtitle"></p>
+      <div class="cover" id="cover">🎵</div>
+      <h2 class="song-title" id="title"></h2>
+      <p class="song-artist" id="artist"></p>
+      <p class="reason" id="reason"></p>
+      <div class="actions">
+        <button class="play" id="play" type="button">▶ 미리듣기</button>
+        <a class="apple" id="apple" href="#" target="_blank" rel="noopener" hidden>Apple Music에서 듣기 ↗</a>
+      </div>
+    </article>
+    <div class="meters" aria-label="곡 분위기">
+      <div class="meter"><span>밝기</span><div class="bar"><div class="fill b" id="bFill"></div></div><span id="bVal"></span></div>
+      <div class="meter"><span>에너지</span><div class="bar"><div class="fill e" id="eFill"></div></div><span id="eVal"></span></div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const buttons = document.querySelectorAll('.mood');
+  const audio = new Audio();
+  let busy = false;
+
+  function setPlayLabel(playing) {
+    $('play').textContent = playing ? '❚❚ 일시정지' : '▶ 미리듣기';
+  }
+  audio.addEventListener('ended', () => setPlayLabel(false));
+  audio.addEventListener('pause', () => setPlayLabel(false));
+  audio.addEventListener('play', () => setPlayLabel(true));
+
+  $('play').addEventListener('click', () => {
+    if (!audio.src) return;
+    audio.paused ? audio.play().catch(() => {}) : audio.pause();
+  });
+
+  function render(d) {
+    $('subtitle').textContent = d.subtitle;
+    $('title').textContent = d.title;
+    $('artist').textContent = d.artist;
+    $('reason').textContent = d.reason;
+
+    const cover = $('cover');
+    cover.textContent = '🎵';
+    if (d.artwork) {
+      const img = new Image();
+      img.alt = `${d.title} 앨범 표지`;
+      img.onload = () => { cover.textContent = ''; cover.appendChild(img); };
+      img.src = d.artwork;
+    }
+
+    audio.pause();
+    audio.removeAttribute('src');
+    const play = $('play');
+    if (d.previewUrl) {
+      audio.src = d.previewUrl;
+      play.disabled = false;
+      play.setAttribute('aria-label', `${d.title} 미리듣기`);
+      setPlayLabel(false);
+    } else {
+      play.disabled = true;
+      play.textContent = '미리듣기 없음';
+    }
+
+    const apple = $('apple');
+    if (d.trackViewUrl) {
+      apple.href = d.trackViewUrl;
+      apple.setAttribute('aria-label', `${d.title} Apple Music에서 듣기 (새 창)`);
+      apple.hidden = false;
+    } else {
+      apple.hidden = true;
+      apple.removeAttribute('href');
+    }
+
+    $('bVal').textContent = d.brightness;
+    $('eVal').textContent = d.energy;
+    $('result').hidden = false;
+    requestAnimationFrame(() => {
+      $('bFill').style.width = d.brightness * 100 + '%';
+      $('eFill').style.width = d.energy * 100 + '%';
+    });
+  }
+
+  async function pick(btn) {
+    if (busy) return;
+    busy = true;
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    document.body.classList.add('loading');
+    $('status').textContent = '고르는 중…';
+    try {
+      const r = await fetch('/api/winter-song?situation=' + btn.dataset.situation);
+      if (!r.ok) throw new Error(r.status);
+      render(await r.json());
+      $('status').textContent = '';
+    } catch (e) {
+      $('status').textContent = location.protocol === 'file:'
+        ? 'API는 Vercel에 배포한 주소(또는 vercel dev)에서 동작해요.'
+        : '노래를 불러오지 못했어요. 잠시 후 다시 눌러 주세요.';
+    } finally {
+      document.body.classList.remove('loading');
+      busy = false;
+    }
+  }
+
+  buttons.forEach((b) => b.addEventListener('click', () => pick(b)));
+</script>
+</body>
+</html>
