@@ -107,6 +107,46 @@
 
   .status { text-align: center; color: var(--muted); font-size: .9rem; min-height: 1.4em; }
   .loading .card { opacity: .55; transition: opacity .2s; }
+
+  /* 눈사람 DJ 대화창 */
+  .dj {
+    margin-top: 28px; border: 1px solid var(--line); border-radius: 24px;
+    background: var(--card); padding: 20px; backdrop-filter: blur(6px);
+  }
+  .dj h2 { font-size: 1.05rem; font-weight: 600; margin: 0 0 12px; }
+  .dj-log { display: grid; gap: 10px; max-height: 360px; overflow-y: auto; padding-right: 2px; }
+  .bubble { max-width: 88%; padding: 10px 14px; border-radius: 16px; font-size: .92rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .bubble.dj-b { justify-self: start; background: rgba(185,212,255,.12); border: 1px solid var(--line); }
+  .bubble.me { justify-self: end; background: rgba(255,217,160,.16); }
+  .bubble.wait { color: var(--muted); }
+  .mini { margin-top: 10px; display: grid; grid-template-columns: 56px 1fr; gap: 6px 12px; align-items: center; white-space: normal; }
+  .mini .mcover { width: 56px; height: 56px; border-radius: 10px; overflow: hidden; display: grid; place-items: center; font-size: 1.5rem; background: linear-gradient(160deg, #24324f, #121a2e); }
+  .mini .mcover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mini .mt { font-weight: 600; font-size: .9rem; }
+  .mini .ma { color: var(--muted); font-size: .8rem; }
+  .mini .mact { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .mini .play { padding: 6px 12px; font-size: .8rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .chips[hidden] { display: none; }
+  .chip { border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px; background: rgba(255,255,255,.05); color: var(--text); font: inherit; font-size: .84rem; cursor: pointer; }
+  .chip:hover:not(:disabled) { background: rgba(185,212,255,.16); }
+  .chip:focus-visible, .dj input:focus-visible, .dj summary:focus-visible, .dj button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .chip:disabled, .dj button:disabled { opacity: .5; cursor: default; }
+  .dj-form { display: flex; gap: 8px; margin-top: 12px; }
+  .dj input {
+    flex: 1; min-width: 0; font: inherit; font-size: .9rem; color: var(--text);
+    border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.05); padding: 9px 12px;
+  }
+  .dj input::placeholder { color: var(--muted); }
+  .dj .send { border: 1px solid var(--line); border-radius: 12px; background: rgba(185,212,255,.16); color: var(--text); font: inherit; font-size: .9rem; padding: 9px 14px; cursor: pointer; }
+  .add { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .add summary { cursor: pointer; color: var(--muted); font-size: .85rem; }
+  .add-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 10px; }
+  .add-note { color: var(--muted); font-size: .76rem; margin: 8px 0 0; }
+  .added { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .added li { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 4px 6px 4px 11px; font-size: .78rem; color: var(--muted); }
+  .added button { border: 0; background: transparent; color: inherit; cursor: pointer; font-size: .9rem; line-height: 1; padding: 2px 4px; }
+  @media (max-width: 380px) { .add-form { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -140,6 +180,30 @@
       <div class="meter"><span>에너지</span><div class="bar"><div class="fill e" id="eFill"></div></div><span id="eVal"></span></div>
     </div>
   </section>
+
+  <section class="dj" aria-label="눈사람 DJ">
+    <h2>☃️ 눈사람 DJ</h2>
+    <div class="dj-log" id="djLog" role="log" aria-live="polite"></div>
+    <div class="chips" id="djChips">
+      <button class="chip" type="button">오늘 좀 지쳤어요</button>
+      <button class="chip" type="button">친구 만나러 가는 길이에요</button>
+      <button class="chip" type="button">눈 오는 날 들을 노래 있어요?</button>
+    </div>
+    <form class="dj-form" id="djForm" autocomplete="off">
+      <input id="djInput" type="text" maxlength="200" placeholder="지금 기분이나 상황을 말해 보세요" aria-label="눈사람 DJ에게 보낼 말 (200자까지)">
+      <button class="send" id="djSend" type="submit">보내기</button>
+    </form>
+    <details class="add">
+      <summary>내 곡 추가</summary>
+      <form class="add-form" id="addForm" autocomplete="off">
+        <input id="addTitle" type="text" maxlength="50" placeholder="곡명" aria-label="추가할 곡명 (50자까지)">
+        <input id="addArtist" type="text" maxlength="50" placeholder="가수" aria-label="추가할 곡의 가수 (50자까지)">
+        <button class="send" id="addBtn" type="submit">추가</button>
+      </form>
+      <p class="add-note">최대 5곡까지 넣을 수 있어요. 이 화면에만 담아 두고 새로고침하면 사라져요.</p>
+      <ul class="added" id="addedList" aria-label="내가 추가한 곡"></ul>
+    </details>
+  </section>
 </main>
 
 <script src="/itunes-client.js"></script>
@@ -154,7 +218,7 @@
   }
   audio.addEventListener('ended', () => setPlayLabel(false));
   audio.addEventListener('pause', () => setPlayLabel(false));
-  audio.addEventListener('play', () => setPlayLabel(true));
+  audio.addEventListener('play', () => { setPlayLabel(true); if (typeof djAudio !== 'undefined') djAudio.pause(); });
 
   $('play').addEventListener('click', () => {
     if (!audio.src) return;
@@ -245,6 +309,182 @@
   }
 
   buttons.forEach((b) => b.addEventListener('click', () => pick(b)));
+
+  // ---------- 눈사람 DJ ----------
+  const MAX_ADDED = 5;
+  const addedSongs = []; // 방문자가 추가한 곡: 이 화면(브라우저 메모리)에만 있고 새로고침하면 사라짐
+  const djAudio = new Audio();
+  let djBusy = false;
+  let djPlayBtn = null;
+
+  djAudio.addEventListener('ended', () => resetPlayBtn());
+  djAudio.addEventListener('pause', () => resetPlayBtn());
+  function resetPlayBtn() { if (djPlayBtn) djPlayBtn.textContent = '▶ 미리듣기'; }
+
+  function bubble(role, text) {
+    const el = document.createElement('div');
+    el.className = 'bubble ' + (role === 'me' ? 'me' : 'dj-b');
+    el.textContent = text;
+    $('djLog').appendChild(el);
+    $('djLog').scrollTop = $('djLog').scrollHeight;
+    return el;
+  }
+
+  // 말풍선 안에 곡 카드를 붙이고, 표지·미리듣기·Apple Music은 itunes-client.js로 찾아 채움 (못 찾으면 🎵)
+  function songCard(el, song) {
+    const mini = document.createElement('div');
+    mini.className = 'mini';
+    const cover = document.createElement('div');
+    cover.className = 'mcover';
+    cover.textContent = '🎵';
+    const info = document.createElement('div');
+    const t = document.createElement('div'); t.className = 'mt'; t.textContent = song.title;
+    const a = document.createElement('div'); a.className = 'ma'; a.textContent = song.artist;
+    info.append(t, a);
+    const act = document.createElement('div');
+    act.className = 'mact';
+    const play = document.createElement('button');
+    play.type = 'button'; play.className = 'play'; play.disabled = true; play.textContent = '미리듣기 찾는 중…';
+    const apple = document.createElement('a');
+    apple.className = 'apple'; apple.target = '_blank'; apple.rel = 'noopener'; apple.hidden = true;
+    apple.textContent = 'Apple Music에서 듣기 ↗';
+    act.append(play, apple);
+    mini.append(cover, info, act);
+    el.appendChild(mini);
+    $('djLog').scrollTop = $('djLog').scrollHeight;
+
+    ItunesClient.find(song).then((found) => {
+      if (found && found.artwork) {
+        const img = new Image();
+        img.alt = `${song.title} 앨범 표지`;
+        img.onload = () => { cover.textContent = ''; cover.appendChild(img); };
+        img.src = found.artwork;
+      }
+      if (found && found.previewUrl) {
+        play.disabled = false;
+        play.textContent = '▶ 미리듣기';
+        play.setAttribute('aria-label', `${song.title} 미리듣기`);
+        play.addEventListener('click', () => {
+          if (djPlayBtn === play && !djAudio.paused) { djAudio.pause(); return; }
+          audio.pause(); // 위쪽 카드의 미리듣기와 겹치지 않게
+          djAudio.pause();
+          djPlayBtn = play;
+          djAudio.src = found.previewUrl;
+          djAudio.play().then(() => { play.textContent = '❚❚ 일시정지'; }).catch(() => {});
+        });
+      } else {
+        play.textContent = '미리듣기 없음';
+      }
+      if (found && found.trackViewUrl) {
+        apple.href = found.trackViewUrl;
+        apple.setAttribute('aria-label', `${song.title} Apple Music에서 듣기 (새 창)`);
+        apple.hidden = false;
+      }
+    });
+  }
+
+  function setDjBusy(on) {
+    djBusy = on;
+    $('djSend').disabled = on;
+    $('addBtn').disabled = on;
+    document.querySelectorAll('#djChips .chip').forEach((c) => { c.disabled = on; });
+  }
+
+  // 서버(/api/chat)에 보내고 DJ의 답을 화면에 그림
+  async function askDj(payload) {
+    const wait = bubble('dj', '☃️ …');
+    wait.classList.add('wait');
+    setDjBusy(true);
+    try {
+      const r = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...payload, addedSongs }),
+      });
+      let d = null;
+      try { d = await r.json(); } catch (e) { /* 아래에서 안내 */ }
+      wait.classList.remove('wait');
+      if (d && d.reply) {
+        wait.textContent = d.reply;
+        if (d.song) songCard(wait, d.song);
+        return d;
+      }
+      wait.textContent = (d && d.error) ? d.error + ' ☃️' : '지금은 DJ가 대답하기 어려워요. 잠시 후 다시 불러 주세요 ☃️';
+      return d;
+    } catch (e) {
+      wait.classList.remove('wait');
+      wait.textContent = location.protocol === 'file:'
+        ? 'DJ는 Cloudflare에 배포한 주소에서만 대답할 수 있어요 ☃️'
+        : '연결이 잠깐 끊겼어요. 다시 말해 주실래요? ☃️';
+      return null;
+    } finally {
+      setDjBusy(false);
+    }
+  }
+
+  function sendMessage(text) {
+    text = text.trim();
+    if (!text || djBusy) return;
+    if ([...text].length > 200) {
+      bubble('dj', '질문이 조금 길어요. 200자 안으로 짧게 다시 말해 주실래요? ☃️');
+      return;
+    }
+    $('djChips').hidden = true;
+    bubble('me', text);
+    askDj({ message: text });
+  }
+
+  function renderAdded() {
+    const ul = $('addedList');
+    ul.textContent = '';
+    addedSongs.forEach((s, i) => {
+      const li = document.createElement('li');
+      li.append(document.createTextNode(`${s.title} - ${s.artist}`));
+      const x = document.createElement('button');
+      x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', `${s.title} 빼기`);
+      x.addEventListener('click', () => { addedSongs.splice(i, 1); renderAdded(); });
+      li.appendChild(x);
+      ul.appendChild(li);
+    });
+  }
+
+  async function addSong(title, artist) {
+    title = title.replace(/\s+/g, ' ').trim();
+    artist = artist.replace(/\s+/g, ' ').trim();
+    if (!title || !artist) { bubble('dj', '곡명과 가수를 둘 다 적어 주세요 ☃️'); return; }
+    if ([...title].length > 50 || [...artist].length > 50) { bubble('dj', '곡명과 가수는 각각 50자까지만 적을 수 있어요 ☃️'); return; }
+    if (addedSongs.length >= MAX_ADDED) { bubble('dj', `곡은 한 번에 ${MAX_ADDED}곡까지만 담을 수 있어요. 하나를 빼고 다시 넣어 주세요 ☃️`); return; }
+    if (addedSongs.some((s) => s.title === title && s.artist === artist)) { bubble('dj', '이미 담아 둔 곡이에요 ☃️'); return; }
+    const song = { title, artist };
+    addedSongs.push(song);
+    renderAdded();
+    $('addTitle').value = ''; $('addArtist').value = '';
+    $('djChips').hidden = true;
+    const d = await askDj({ newSong: song });
+    // DJ가 상황을 골랐으면 그 곡의 표지·미리듣기도 찾아 보여 줌
+    const sameAsPick = d && d.song && d.song.title === title && d.song.artist === artist;
+    if (d && d.addedSong && !sameAsPick) {
+      const last = $('djLog').lastElementChild;
+      if (last) songCard(last, song);
+    }
+  }
+
+  $('djForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = $('djInput').value;
+    if (djBusy) return;
+    $('djInput').value = '';
+    sendMessage(v);
+  });
+  $('addForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (djBusy) return;
+    addSong($('addTitle').value, $('addArtist').value);
+  });
+  document.querySelectorAll('#djChips .chip').forEach((c) =>
+    c.addEventListener('click', () => sendMessage(c.textContent)));
+
+  bubble('dj', '안녕하세요, 눈사람 DJ예요. 오늘 기분이나 가는 길을 들려주시면 어울리는 노래를 골라 드릴게요 ☃️');
 </script>
 </body>
 </html>
