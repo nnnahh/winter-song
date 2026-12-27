@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "winter-song",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    // /api/* 요청만 Worker가 먼저 처리하고, 나머지는 public의 파일을 바로 보여 줌
+    "run_worker_first": ["/api/*"]
+  }
+  // API 키는 여기에 쓰지 않아요. Cloudflare 대시보드 → Worker → Settings → Variables and Secrets 에서 추가하면
+  // worker.js / functions/api/*.js 안에서 env.키이름 으로 읽을 수 있어요.
+}
