@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>표지 점검 (브라우저 조회)</title>
+<style>
+  body { font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; margin: 24px auto; max-width: 720px; padding: 0 16px; color: #1a2238; }
+  h1 { font-size: 1.2rem; }
+  #summary { font-weight: 600; margin: 12px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  th, td { border-bottom: 1px solid #dde3ef; padding: 6px 8px; text-align: left; }
+  .bad { color: #c0392b; }
+  button { font: inherit; padding: 6px 14px; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>표지 점검 — 이 브라우저에서 iTunes를 직접 조회해요</h1>
+<p><button id="run" type="button">다시 점검</button></p>
+<p id="summary" role="status">준비 중…</p>
+<table>
+  <thead><tr><th>곡</th><th>가수</th><th>표지</th><th>미리듣기</th><th>Apple Music</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<script src="/itunes-client.js"></script>
+<script>
+  const OK = '✅', NO = '❌ 없음';
+  const rows = document.getElementById('rows');
+  const summary = document.getElementById('summary');
+  const runBtn = document.getElementById('run');
+
+  function cell(tr, text) {
+    const td = document.createElement('td');
+    td.textContent = text;
+    if (text === NO) td.className = 'bad';
+    tr.appendChild(td);
+  }
+
+  async function run() {
+    runBtn.disabled = true;
+    rows.textContent = '';
+    summary.textContent = '곡 목록을 불러오는 중…';
+    try {
+      const r = await fetch('/api/check-artwork');
+      if (!r.ok) throw new Error(r.status);
+      const { songs } = await r.json();
+      const missing = [];
+      let done = 0;
+      // iTunes 요청이 몰리지 않게 4곡씩 나눠서 조회
+      for (let i = 0; i < songs.length; i += 4) {
+        const chunk = songs.slice(i, i + 4);
+        const found = await Promise.all(chunk.map((s) => ItunesClient.find(s, { fresh: true })));
+        chunk.forEach((s, j) => {
+          const f = found[j];
+          const tr = document.createElement('tr');
+          cell(tr, s.title);
+          cell(tr, s.artist);
+          cell(tr, f && f.artwork ? OK : NO);
+          cell(tr, f && f.previewUrl ? OK : NO);
+          cell(tr, f && f.trackViewUrl ? OK : NO);
+          rows.appendChild(tr);
+          if (!(f && f.artwork)) missing.push(s.title);
+        });
+        done += chunk.length;
+        summary.textContent = `조회 중… ${done}/${songs.length}`;
+      }
+      summary.textContent = `${songs.length}곡 중 표지 없음 ${missing.length}곡` +
+        (missing.length ? ' — ' + missing.join(', ') : ' 🎉');
+    } catch (e) {
+      summary.textContent = '점검을 하지 못했어요. 배포된 주소에서 열어 주세요. (' + e.message + ')';
+    } finally {
+      runBtn.disabled = false;
+    }
+  }
+  runBtn.addEventListener('click', run);
+  run();
+</script>
+</body>
+</html>

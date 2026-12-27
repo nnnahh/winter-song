@@ -1,4 +1,4 @@
-// 추천 로직 + iTunes 조회 (_lib 폴더: 주소(라우트)가 되지 않는 공용 코드)
+// 추천 로직 (_lib 폴더: 주소(라우트)가 되지 않는 공용 코드)
 // import로 불러오면 Cloudflare가 배포할 때 songs.json을 함수에 함께 묶어 넣음
 import songs from '../_data/songs.json';
 
@@ -43,66 +43,19 @@ function makeReason(song, situation) {
   return `에너지가 ${v}${ro(v)} ${word} ${scene} 가까워요`;
 }
 
-// ---------- iTunes ----------
-const cache = new Map(); // 같은 서버 인스턴스가 살아 있는 동안 재사용
-
-const BAD = /instrumental|karaoke|sped up|slowed|remix|naughty|\binst\b|\bmr\b/i;
+// ---------- 화면(브라우저)용 검색어 ----------
+// iTunes 조회는 서버(Cloudflare)가 막혀서 화면(public/itunes-client.js)이 직접 함
 const stripParen = (s) => s.replace(/\s*[([].*?[)\]]\s*/g, ' ').trim();
-const norm = (s) =>
-  String(s || '')
-    .normalize('NFD').replace(/[̀-ͯ]/g, '').normalize('NFC') // é → e (한글은 그대로)
-    .toLowerCase()
-    .replace(/[^a-z0-9가-힣]/g, '');
 
-async function findOnItunes(song) {
-  const key = `${song.title}|${song.artist}`;
-  if (cache.has(key)) return cache.get(key);
-
-  const title = song.itunesTitle || stripParen(song.title);
-  const artist = song.itunesArtist || song.artist;
-  const params = new URLSearchParams({
-    term: `${title} ${artist}`,
-    media: 'music',
-    entity: 'song',
-    limit: '10',
-    country: 'US', // 한국(KR) 스토어는 음악을 팔지 않아 검색 결과가 0건
-  });
-
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 4000);
-  let found = { artwork: null, previewUrl: null, trackViewUrl: null };
-  try {
-    const r = await fetch(`https://itunes.apple.com/search?${params}`, { signal: ctrl.signal });
-    if (r.ok) {
-      const { results = [] } = await r.json();
-      const t = norm(title);
-      const a = norm(artist);
-      const best = results
-        .filter((x) => norm(x.artistName).includes(a) && norm(x.trackName).startsWith(t))
-        .sort((x, y) =>
-          ((norm(y.artistName) === a) - (norm(x.artistName) === a)) || // 가수 이름이 정확히 같은 것 먼저
-          (BAD.test(x.trackName) - BAD.test(y.trackName)) ||
-          ((norm(y.trackName) === t) - (norm(x.trackName) === t)))[0];
-      if (best) {
-        found = {
-          artwork: best.artworkUrl100 ? best.artworkUrl100.replace('100x100bb', '600x600bb') : null,
-          previewUrl: best.previewUrl || null,
-          trackViewUrl: best.trackViewUrl || null, // Apple Music 곡 페이지
-        };
-        cache.set(key, found); // 찾은 경우만 저장 (실패는 다음에 다시 시도)
-      }
-    }
-  } catch (e) {
-    // 시간 초과·네트워크 오류 → null로 두고 계속 진행
-  } finally {
-    clearTimeout(timer);
-  }
-  return found;
+function searchTerms(song) {
+  return {
+    itunesTitle: song.itunesTitle || stripParen(song.title),
+    itunesArtist: song.itunesArtist || song.artist,
+  };
 }
 
-async function recommend(situation) {
+function recommend(situation) {
   const song = pickSong(situation);
-  const { artwork, previewUrl, trackViewUrl } = await findOnItunes(song);
   return {
     situation,
     subtitle: SITUATIONS[situation].subtitle,
@@ -111,13 +64,9 @@ async function recommend(situation) {
     brightness: song.brightness,
     energy: song.energy,
     reason: makeReason(song, situation),
-    artwork,
-    previewUrl,
-    trackViewUrl,
-    // 서버 조회가 실패했을 때 화면(브라우저)이 직접 iTunes를 찾기 위한 검색어
-    itunesTitle: song.itunesTitle || stripParen(song.title),
-    itunesArtist: song.itunesArtist || song.artist,
+    // 표지·미리듣기·Apple Music 링크는 화면이 이 검색어로 iTunes에서 직접 찾음
+    ...searchTerms(song),
   };
 }
 
-export { SITUATIONS, songs, recommend, findOnItunes };
+export { SITUATIONS, songs, recommend, searchTerms };
