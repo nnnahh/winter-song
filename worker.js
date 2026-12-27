@@ -2,14 +2,13 @@
 // /api/... 는 아래 표대로 functions/api 의 코드가 처리하고, 나머지 주소는 public 의 화면 파일을 보여 줌
 import * as winterSong from './functions/api/winter-song.js';
 import * as checkArtwork from './functions/api/check-artwork.js';
-// 눈사람 DJ를 추가할 때: functions/api/chat.js 를 만들고 아래 두 곳에 한 줄씩만 더하면 돼요.
-// import * as chat from './functions/api/chat.js';
+import * as chat from './functions/api/chat.js'; // 눈사람 DJ (POST)
 
 // 주소 → 처리 파일 (각 파일은 onRequestGet / onRequestPost 처럼 메서드별 함수를 내보냄)
 const ROUTES = {
   '/api/winter-song': winterSong,
   '/api/check-artwork': checkArtwork,
-  // '/api/chat': chat,
+  '/api/chat': chat,
 };
 
 const METHOD_HANDLER = { GET: 'onRequestGet', POST: 'onRequestPost' };
